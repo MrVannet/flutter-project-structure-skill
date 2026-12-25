@@ -7,7 +7,7 @@
 | preprod | preprod | preprod | preprod | lib/main_preprod.dart | lib/core/configs/preprod_config.json |
 | production | production (prod alias accepted) | production | prod | lib/main_prod.dart | lib/core/configs/prod_config.json |
 
-ConfigReader uses build defines for original host, root_api and env_key fields, plus fcm_enabled, firebase_project_id, firebase_android_app_id and firebase_ios_app_id. The latter are public registration identifiers, not service account credentials. Fill actual values; FCM is off by default, and sample hosts are illustrative only. It validates explicit Dart entrypoint, native appFlavor and selected config before startup. The legacy main.dart entrypoint remains usable for local tests without a native flavor; never use it for production fallback.
+ConfigReader uses build defines for original host, root_api and env_key fields, plus fcm_enabled, crashlytics_enabled, firebase_project_id, firebase_android_app_id and firebase_ios_app_id. The Firebase values are public registration identifiers, not service account credentials. Fill actual values; FCM and Crashlytics are off by default, and sample hosts are illustrative only. It validates explicit Dart entrypoint, native appFlavor and selected config before startup. The legacy main.dart entrypoint remains usable for local tests without a native flavor; never use it for production fallback.
 
 Use this command after merging the native flavor changes:
 

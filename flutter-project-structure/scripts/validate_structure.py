@@ -23,6 +23,8 @@ def main():
         failed |= not condition
     def text(path):
         return path.read_text(encoding="utf-8") if path.is_file() else ""
+    def uses_firebase(config):
+        return config.get("fcm_enabled") or config.get("crashlytics_enabled")
     check(base.is_dir(), "target exists")
     keys = None
     for flavor in FLAVORS:
@@ -36,11 +38,14 @@ def main():
             check(obj.get("env_key") in ({"production","prod"} if flavor == "prod" else {flavor}),
                   f"{flavor} environment mapping")
             check(isinstance(obj.get("fcm_enabled"),bool), f"{flavor} FCM flag")
-            if obj.get("fcm_enabled"):
+            # Existing projects may not use Crashlytics.
+            if not args.project or "crashlytics_enabled" in obj:
+                check(isinstance(obj.get("crashlytics_enabled"),bool), f"{flavor} Crashlytics flag")
+            if uses_firebase(obj):
                 check(all(obj.get(k) for k in ("firebase_project_id","firebase_android_app_id",
-                    "firebase_ios_app_id")), f"{flavor} FCM identifiers supplied")
+                    "firebase_ios_app_id")), f"{flavor} Firebase identifiers supplied")
             else:
-                print("SKIP FCM registration disabled:", flavor)
+                print("SKIP Firebase registration disabled:", flavor)
         except (OSError, ValueError, TypeError):
             check(False, f"{flavor} JSON readable")
         source = text(base / "lib" / f"main_{flavor}.dart")
@@ -78,14 +83,14 @@ def main():
                 config_key = "prod" if flavor == "production" else flavor
                 try:
                     config = json.loads((base / f"lib/core/configs/{config_key}_config.json").read_text())
-                    if config.get("fcm_enabled"):
+                    if uses_firebase(config):
                         google = json.loads((source / "google-services.json").read_text())
                         check(google.get("project_info",{}).get("project_id") == config.get("firebase_project_id"),
                               f"Android {flavor} Firebase project identity")
                         check(any(c.get("client_info",{}).get("mobilesdk_app_id") == config.get("firebase_android_app_id")
                                   for c in google.get("client",[])), f"Android {flavor} Firebase app identity")
                     else:
-                        print("SKIP actual Firebase JSON (FCM disabled):", flavor)
+                        print("SKIP actual Firebase JSON (Firebase disabled):", flavor)
                 except (OSError, ValueError, TypeError):
                     check(False, f"Android {flavor} actual Firebase JSON")
     def ios_plists(runner, *, template):
@@ -111,7 +116,7 @@ def main():
             else:
                 try:
                     config = json.loads((base / f"lib/core/configs/{flavor}_config.json").read_text())
-                    if config.get("fcm_enabled"):
+                    if uses_firebase(config):
                         firebase = plistlib.loads(actual.read_bytes())
                         check(firebase.get("PROJECT_ID") == config.get("firebase_project_id"),
                               f"iOS {flavor} Firebase project identity")
@@ -119,7 +124,7 @@ def main():
                               f"iOS {flavor} Firebase app identity")
                         check(bool(firebase.get("BUNDLE_ID")), f"iOS {flavor} bundle ID present (verify effective Xcode setting)")
                     else:
-                        print("SKIP actual iOS Firebase plist (FCM disabled):", flavor)
+                        print("SKIP actual iOS Firebase plist (Firebase disabled):", flavor)
                 except (OSError, ValueError, TypeError, plistlib.InvalidFileException):
                     check(False, f"iOS {flavor} actual Firebase plist")
     for feature in ("splash", "home"):
@@ -151,6 +156,32 @@ def main():
         if args.project and (base / "ios").is_dir():
             check("UNUserNotificationCenter.current().delegate" in text(base / "ios/Runner/AppDelegate.swift"),
                   "iOS notification delegate (lexical)")
+    # Only for projects that use this Crashlytics setup.
+    crash = text(base / "lib/core/crash_reporting/crash_reporting_service.dart")
+    if not args.project:
+        check(bool(crash), "Crash reporting service exists")
+        check((base / "test/crash_reporting_test.dart").is_file(), "Crash reporting regression tests")
+        check((base / "native/ios/upload-crashlytics-symbols.sh").is_file(), "iOS symbol upload script")
+    if crash:
+        native = base / ("android" if args.project else "native/android")
+        if native.is_dir():
+            manifest = text(native / ("app/src/main/AndroidManifest.xml" if args.project else "manifest-merge.xml"))
+            check(re.search(r'firebase_crashlytics_collection_enabled"\s+android:value="false"', manifest) is not None,
+                  "Android crash reports off until enabled")
+        if args.project and native.is_dir():
+            gradle = text(native / "app/build.gradle.kts") + text(native / "app/build.gradle")
+            # Without its plugin, Crashlytics stops the app at startup.
+            check("com.google.gms.google-services" not in gradle or "com.google.firebase.crashlytics" in gradle,
+                  "Crashlytics Gradle plugin")
+        runner = base / ("ios/Runner" if args.project else "native/ios/Runner")
+        if runner.is_dir():
+            for flavor in FLAVORS:
+                try:
+                    info = plistlib.loads((runner / f"Info-{flavor}.plist").read_bytes())
+                    check(info.get("FirebaseCrashlyticsCollectionEnabled") is False,
+                          f"iOS {flavor} crash reports off until enabled")
+                except (OSError, ValueError, plistlib.InvalidFileException):
+                    check(False, f"iOS {flavor} Info plist readable for Crashlytics")
     router = text(base / "lib/core/routes/config_router.dart")
     check(all(marker in router for marker in ("SplashScreen", "HomeScreen",
                                                "startupReady", "AppRoutes.splash")),

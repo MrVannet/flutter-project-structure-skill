@@ -20,10 +20,13 @@ lib/
 │   ├── configs/
 │   │   ├── config_reader.dart
 │   │   ├── environment.dart
+│   │   ├── firebase_setup.dart       # only when FCM or Crashlytics is selected
 │   │   ├── preprod_config.json
 │   │   ├── prod_config.json
 │   │   ├── sit_config.json
 │   │   └── uat_config.json
+│   ├── crash_reporting/
+│   │   └── crash_reporting_service.dart # only when Crashlytics is selected
 │   ├── fcm_config/
 │   │   ├── fcm_service.dart
 │   │   └── local_notification_service.dart
@@ -140,7 +143,8 @@ Create a directory or file only when it is requested or the project needs it; do
 - `templates/lib/main.dart` and `templates/lib/core/routes/config_router.dart` wire up the auth feature. When auth is not added, remove all of it so they compile without `features/auth/`:
   - in main.dart: remove the auth imports, providers and expiration callback when not required; retain flutter_bloc for splash/home Cubits and adapt startup initialization for the auth-free app.
   - in config_router.dart: remove auth-only routes, signed-in checks and logout composition; retain the splash startup gate and startupReady listener. Adapt HomeScreen to omit logout. Retain flutter_bloc because splash/home use Cubits.
-- When FCM is not selected, leave out `core/fcm_config/`, `features/notification/`, `test/notification_test.dart`, the three notification packages, and their fields and wiring in main.dart (`fcm`, `notifications`, `localNotifications`, `_syncNotifications`, `beforeLogout`).
+- When FCM is not selected, leave out `core/fcm_config/`, `features/notification/`, `test/notification_test.dart`, `firebase_messaging` and `flutter_local_notifications`, and their fields and wiring in main.dart (`fcm`, `notifications`, `localNotifications`, `_syncNotifications`, `beforeLogout`).
+- When Crashlytics is not selected, leave out `core/crash_reporting/`, `test/crash_reporting_test.dart`, `firebase_crashlytics` and the `CrashReportingService.initialize()` call in main.dart. When FCM is not selected either, also leave out `firebase_setup.dart` and `firebase_core`.
 - In an existing project, use the templates as the reference for missing files and for reviews; do not overwrite the project's own files with them.
 
 ### Tests
@@ -180,6 +184,10 @@ See [flavor-configuration.md](flavor-configuration.md) for the four Dart environ
 #### `fcm_config/`: Firebase Cloud Messaging
 
 See [fcm-configuration.md](fcm-configuration.md). Use the official Firebase packages; startup is disabled by default until the real per-environment registration is provided. `LocalNotificationService` shows pushes that arrive while the app is open.
+
+#### `crash_reporting/`: Firebase Crashlytics
+
+See [crashlytics-configuration.md](crashlytics-configuration.md). `CrashReportingService` sends uncaught errors from release builds when `crashlytics_enabled` is true. `configs/firebase_setup.dart` starts Firebase once for this and FCM.
 
 #### `network/`: API configuration and networking
 
@@ -301,7 +309,7 @@ Rules:
 
 ### `lib/main.dart`
 
-Application entry point; keep only startup orchestration here. Follow the order in main.dart: binding, ConfigReader, preferences, date formatting and AppLanguage, session expired handler, optional verified Firebase initialization, and runApp. SplashViewModelCubit subsequently runs SecureStorageService.init before the router opens Home or Login. MyApp holds and disposes the router. Move substantial implementation into services and configuration classes.
+Application entry point; keep only startup orchestration here. Follow the order in main.dart: binding, ConfigReader, optional crash reporting, preferences, date formatting and AppLanguage, session expired handler, optional verified Firebase initialization, and runApp. SplashViewModelCubit subsequently runs SecureStorageService.init before the router opens Home or Login. MyApp holds and disposes the router. Move substantial implementation into services and configuration classes.
 
 ## Dependencies used by the templates
 
@@ -316,7 +324,9 @@ Add a package only when the code being created needs it, and explain why:
 | `flutter_localizations` (SDK) | `main.dart` (Material/Cupertino text for `km_KH`) |
 | `intl` | date and number formatting; declare it as `intl: any`, because `flutter_localizations` pins its version |
 | `cached_network_image`, `flutter_svg` | `core/widgets/app_images.dart` |
-| `firebase_core`, `firebase_messaging` | `core/fcm_config/`, only when FCM is selected |
+| `firebase_core` | `core/configs/firebase_setup.dart`, only when FCM or Crashlytics is selected |
+| `firebase_messaging` | `core/fcm_config/`, only when FCM is selected |
+| `firebase_crashlytics` | `core/crash_reporting/`, only when Crashlytics is selected; needs native setup |
 | `flutter_local_notifications` | `core/fcm_config/local_notification_service.dart`, only when FCM is selected; needs native setup |
 | `go_router` | `core/routes/config_router.dart`, and `context.go` / `context.push` in screens |
 
@@ -324,7 +334,7 @@ Add a package only when the code being created needs it, and explain why:
 
 `Result<T>` in `core/network/result.dart` replaces `dartz`'s `Either`: it uses Dart 3 sealed classes and needs no package. An existing project that already uses `dartz` keeps it (rule 7).
 
-Do not add `http` for the internet check when `dio` is present. The updated full scaffold includes official Firebase packages; partial changes should add them only when FCM is selected. No other notification or permission packages without need. If code imports `bloc` or `meta` directly, declare them in `pubspec.yaml`.
+Do not add `http` for the internet check when `dio` is present. The updated full scaffold includes official Firebase packages; partial changes should add them only when FCM or Crashlytics is selected. No other notification or permission packages without need. If code imports `bloc` or `meta` directly, declare them in `pubspec.yaml`.
 
 ## Detailed architecture guardrails
 

@@ -1,4 +1,4 @@
-# Flutter Project Structure — v1.6.0
+# Flutter Project Structure — v1.8.0
 
 This ZIP is the revised uploaded Agent Skill, not a standalone Flutter application. Start with SKILL.md. Original architecture guidance has been moved to references/architecture.md. Existing BLoC, Dio, GoRouter, auth, local/secure storage, localization, widgets and tests are retained.
 
@@ -101,3 +101,12 @@ Existing projects keep working with the old folders; move them only if wanted.
 - The full scaffold now needs Flutter 3.44+ (Dart 3.12+), Android SDK 37 and
   Android Gradle plugin 9.1.1+. Setup steps are in
   [references/fcm-configuration.md](references/fcm-configuration.md).
+
+## v1.8.0 crash reports with Firebase Crashlytics
+
+- New `CrashReportingService`: sends uncaught errors from release builds, with
+  URLs and response content removed from network and data-format errors.
+- Its own `crashlytics_enabled` setting per flavor, off by default and separate
+  from push notifications.
+- Android and iOS setup, including symbol upload, is in
+  [references/crashlytics-configuration.md](references/crashlytics-configuration.md).

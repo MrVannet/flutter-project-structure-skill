@@ -15,6 +15,8 @@ Android: verify all four source sets, manifests, strings, real Firebase file ide
 For iOS, validate all four Info plist files and matching Xcode INFOPLIST_FILE values, exact-case Runner/Config Firebase filename mapping, identity checks and only one canonical GoogleService-Info.plist in the built bundle when FCM is enabled. Exercise mismatched selection and missing/incorrect identifiers without contacting Firebase.
 
 
+Crash reports: run flutter test test/crash_reporting_test.dart. Verify that one enabled flavor reports and a disabled one does not, as described in crashlytics-configuration.md.
+
 Token refresh: run `flutter test test/token_refresh_test.dart test/secure_storage_test.dart` and the separate loopback network suite. Expect single-flight rotation, late-401 reuse, missing-adapter fallback, transient cooldown, logout/login race protection, authenticated GET retry once, no write replay, no refresh on anonymous 401 and storage migration. Actual backend tests require supplied contracts and authorized non-production environments.
 
 Startup and Home: run flutter test test/startup_home_test.dart test/app_test.dart. Verify guarded startup, retry, session restoration, safe local language selection, compact/wide layouts, logout and Cubit disposal.

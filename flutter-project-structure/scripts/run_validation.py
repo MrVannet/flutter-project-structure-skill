@@ -19,7 +19,8 @@ def main():
         p.error("invalid fixture marker")
     for flavor in FLAVORS:
         config=json.loads((root/f"lib/core/configs/{flavor}_config.json").read_text())
-        if (config.get("fcm_enabled") is not False or config.get("host")!="http://127.0.0.1:8765/"
+        if (config.get("fcm_enabled") is not False or config.get("crashlytics_enabled") is not False
+            or config.get("host")!="http://127.0.0.1:8765/"
             or config.get("root_api")!="http://127.0.0.1:8765/api/" or config.get("env_key") !=
             ("production" if flavor=="prod" else flavor)):
             p.error(f"unsafe or mismatched fixture config: {flavor}")
@@ -50,7 +51,7 @@ def main():
         if ready:
             run("format",["dart","format","lib","test"]) # safe: generated fixture only
             run("analyze",["flutter","analyze"])
-            local_tests=["test/app_test.dart","test/utils_test.dart","test/secure_storage_test.dart","test/flavor_config_test.dart","test/token_refresh_test.dart","test/startup_home_test.dart","test/notification_test.dart"]
+            local_tests=["test/app_test.dart","test/utils_test.dart","test/secure_storage_test.dart","test/flavor_config_test.dart","test/token_refresh_test.dart","test/startup_home_test.dart","test/notification_test.dart","test/crash_reporting_test.dart"]
             run("local-tests",["flutter","test",*local_tests])
             run("flavor-guard-tests",["flutter","test","test/flavor_guard_test.dart","--dart-define-from-file=test/test_config.json"])
             run("network-fixture-tests",["flutter","test","test/network_test.dart","--dart-define-from-file=test/test_config.json"])

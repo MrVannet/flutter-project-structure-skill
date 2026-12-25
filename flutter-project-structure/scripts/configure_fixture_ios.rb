@@ -45,7 +45,7 @@ raise 'unexpected existing flavors' if flavors.any? { |f| File.exist?(File.join(
         settings['INFOPLIST_FILE'] = "Runner/Info-#{flavor}.plist"
         settings['GENERATE_INFOPLIST_FILE'] = 'NO'
         settings['FIREBASE_PLIST_FILE'] = "Runner/Config/GoogleService-Info-#{firebase_names.fetch(flavor)}.plist"
-        # FCM disabled on fixture; do not add a Firebase resource or build phase.
+        # Firebase disabled on fixture; do not add a Firebase resource or build phase.
         raise "missing Info plist for #{flavor}" unless File.file?(File.join(root, 'ios', settings['INFOPLIST_FILE']))
       elsif object.respond_to?(:name) && object.name == 'RunnerTests'
         settings['PRODUCT_BUNDLE_IDENTIFIER'] = base_id + ".#{flavor}.tests"

@@ -38,6 +38,7 @@ class AutomationTests(unittest.TestCase):
                 for flavor in generator.FLAVORS:
                     c=json.loads((root/f"lib/core/configs/{flavor}_config.json").read_text())
                     self.assertFalse(c["fcm_enabled"])
+                    self.assertIs(c["crashlytics_enabled"],False)
                     self.assertEqual(c["host"],"http://127.0.0.1:8765/")
                 app=root/"android/app"
                 (app/"src/main").mkdir(parents=True)
@@ -63,6 +64,7 @@ class AutomationTests(unittest.TestCase):
                 self.assertIn("desugar_jdk_libs",content)
                 self.assertTrue((app/"src/main/res/drawable/ic_notification.xml").is_file())
                 self.assertIn('default_notification_channel_id" android:value="general_notifications"',manifest.read_text())
+                self.assertIn('firebase_crashlytics_collection_enabled" android:value="false"',manifest.read_text())
                 self.assertEqual(ET.parse(manifest).getroot().find("application").get("{http://schemas.android.com/apk/res/android}allowBackup"),"false")
                 with self.assertRaises(ValueError):
                     generator.patch_android(root)
@@ -98,6 +100,7 @@ class AutomationTests(unittest.TestCase):
                 self.assertEqual(info["NSCameraUsageDescription"],original["NSCameraUsageDescription"])
                 self.assertEqual(info["CFBundleDisplayName"],"$(APP_DISPLAY_NAME)")
                 self.assertFalse(info["FirebaseMessagingAutoInitEnabled"])
+                self.assertIs(info["FirebaseCrashlyticsCollectionEnabled"],False)
                 actual=runner/"Config"/f"GoogleService-Info-{suffix}.plist"
                 self.assertFalse(actual.exists())
                 self.assertTrue(plistlib.loads(actual.with_suffix(".plist.example").read_bytes())["PLACEHOLDER_ONLY"])
@@ -114,6 +117,36 @@ class AutomationTests(unittest.TestCase):
                 env["FIREBASE_PLIST_FILE"]=f"Runner/Config/GoogleService-Info-{suffix}.plist"
                 result=subprocess.run(["sh",str(script)],env=env,capture_output=True,text=True)
                 self.assertNotEqual(result.returncode,0);self.assertIn("Missing actual Firebase plist",result.stderr)
+    def test_ios_symbol_upload_runs_only_for_release(self):
+        script=ROOT/"templates/native/ios/upload-crashlytics-symbols.sh"
+        with tempfile.TemporaryDirectory() as tmp:
+            tool=Path(tmp)/"SourcePackages/checkouts/firebase-ios-sdk/Crashlytics/run"
+            tool.parent.mkdir(parents=True);tool.write_text("echo uploaded\n")
+            for build_dir in (tmp+"/Build/Products", tmp):
+                for configuration, expected in (("Release-sit","uploaded\n"),("Debug-sit",""),("Profile-sit","")):
+                    env={**os.environ,"CONFIGURATION":configuration,"BUILD_DIR":build_dir,"SRCROOT":tmp+"/ios"}
+                    result=subprocess.run(["sh",str(script)],env=env,capture_output=True,text=True)
+                    self.assertEqual((result.returncode,result.stdout),(0,expected))
+            tool.unlink()
+            env["CONFIGURATION"]="Release-sit"
+            result=subprocess.run(["sh",str(script)],env=env,capture_output=True,text=True)
+            self.assertEqual(result.returncode,0);self.assertIn("warning:",result.stdout)
+    def test_validator_covers_crashlytics_without_requiring_it(self):
+        cmd=[sys.executable,str(ROOT/"scripts/validate_structure.py"),"--project"]
+        def failures(project):
+            out=subprocess.run(cmd+[str(project)],capture_output=True,text=True).stdout
+            return [line for line in out.splitlines() if line.startswith("FAIL") and "rash" in line]
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);generator.prepare_overlay(root)
+            app=root/"android/app";(app/"src/main").mkdir(parents=True)
+            (app/"build.gradle.kts").write_text('id("com.google.gms.google-services")\n')
+            self.assertEqual(failures(root),["FAIL Android crash reports off until enabled","FAIL Crashlytics Gradle plugin"])
+            # A project without Crashlytics is not failed for it.
+            (root/"lib/core/crash_reporting/crash_reporting_service.dart").unlink()
+            for flavor in generator.FLAVORS:
+                file=root/f"lib/core/configs/{flavor}_config.json"
+                data=json.loads(file.read_text());del data["crashlytics_enabled"];file.write_text(json.dumps(data))
+            self.assertEqual(failures(root),[])
     def test_runner_rejects_non_fixture_and_unsafe_config(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)

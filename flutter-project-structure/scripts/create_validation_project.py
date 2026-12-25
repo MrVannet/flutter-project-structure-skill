@@ -130,7 +130,8 @@ def patch_android(project):
     application.set(f"{{{android}}}label", "@string/app_name")
     application.set(f"{{{android}}}allowBackup", "false")
     # Compile fixture intentionally has no Google services files; FCM auto-init is off.
-    for name in ("firebase_messaging_auto_init_enabled", "firebase_analytics_collection_enabled"):
+    for name in ("firebase_messaging_auto_init_enabled", "firebase_crashlytics_collection_enabled",
+                 "firebase_analytics_collection_enabled"):
         ET.SubElement(application, "meta-data", {f"{{{android}}}name": name, f"{{{android}}}value": "false"})
     messaging = "com.google.firebase.messaging.default_notification_"
     ET.SubElement(application, "meta-data", {f"{{{android}}}name": messaging + "channel_id",
@@ -156,6 +157,7 @@ def prepare_ios_plists(project):
         info["CFBundleDisplayName"] = "$(APP_DISPLAY_NAME)"
         info["CFBundleIdentifier"] = "$(PRODUCT_BUNDLE_IDENTIFIER)"
         info["FirebaseMessagingAutoInitEnabled"] = False
+        info["FirebaseCrashlyticsCollectionEnabled"] = False
         info["FIREBASE_ANALYTICS_COLLECTION_ENABLED"] = False
         with (runner / f"Info-{flavor}.plist").open("xb") as file:
             plistlib.dump(info, file, sort_keys=False)
@@ -180,7 +182,7 @@ def prepare_overlay(project):
         path = project / "lib/core/configs" / f"{flavor}_config.json"
         data = json.loads(path.read_text())
         data.update(host="http://127.0.0.1:8765/", root_api="http://127.0.0.1:8765/api/",
-                    fcm_enabled=False, firebase_project_id="", firebase_android_app_id="", firebase_ios_app_id="")
+                    fcm_enabled=False, crashlytics_enabled=False, firebase_project_id="", firebase_android_app_id="", firebase_ios_app_id="")
         path.write_text(json.dumps(data, indent=2) + "\n")
 
 def main():

@@ -18,7 +18,7 @@ python3 scripts/create_validation_project.py ./validation_app --platform both --
 python3 scripts/run_validation.py ./validation_app --mode all
 ```
 
-On Linux use `--platform android` and `--mode android` for native builds, `--mode checks` for analysis/tests; each mode writes its own current summary (archive the previous summary before rerunning). Run both with a fresh generated project. The runner never deploys or launches apps. It only operates on the marked fixture and verifies loopback config and Firebase disabled. Inspect the packaged tests before executing; do not add network tests against live services.
+On Linux use `--platform android` and `--mode android` for native builds, `--mode checks` for analysis/tests; each mode writes its own current summary (archive the previous summary before rerunning). Run both with a fresh generated project. The runner never deploys or launches apps. It only operates on the marked fixture and verifies loopback config and that FCM and Crashlytics are disabled. Inspect the packaged tests before executing; do not add network tests against live services.
 
 ## Implementation details
 - Four Android Gradle product flavors (sit, uat, preprod, production) are merged into newly generated Kotlin/Groovy build files using snippets; source-set manifests, strings and proguard-rules.pro are copied. Labels and identifiers use fictional com.example.skillvalidation IDs; non-prod suffixes are illustrative. Android minSdk is at least 24; backup disabled for secure storage.
