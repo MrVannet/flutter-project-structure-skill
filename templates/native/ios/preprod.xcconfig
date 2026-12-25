@@ -1,0 +1,12 @@
+// Include from matching existing Debug/Profile/Release .xcconfig.
+PRODUCT_BUNDLE_IDENTIFIER = __BASE_ID__.preprod
+APP_DISPLAY_NAME = __APP_NAME__ PREPROD
+APP_ENVIRONMENT = preprod
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
+
+// Select the app Info.plist for this flavor; never add these files to Copy Bundle Resources.
+INFOPLIST_FILE = Runner/Info-preprod.plist
+// Real Firebase registration values are required only for FCM-enabled builds.
+FIREBASE_PLIST_FILE = Runner/Config/GoogleService-Info-PreProd.plist
+FIREBASE_PROJECT_ID =
+FIREBASE_IOS_APP_ID =

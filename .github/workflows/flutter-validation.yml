@@ -1,0 +1,82 @@
+name: Flutter skill validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      flutter_version:
+        description: Optional exact Flutter version (empty = stable channel)
+        required: false
+        default: ''
+        type: string
+  pull_request:
+    paths:
+      - 'templates/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/workflows/flutter-validation.yml'
+      - 'SKILL.md'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: ${{ matrix.task }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - task: analyze-and-test
+            runner: ubuntu-24.04
+            platform: android
+            mode: checks
+          - task: android-four-flavors
+            runner: ubuntu-24.04
+            platform: android
+            mode: android
+          - task: ios-four-flavors
+            runner: macos-15
+            platform: ios
+            mode: ios
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate package and generator
+        run: |
+          python3 scripts/validate_structure.py
+          python3 -B -m unittest discover -s tests -v
+      - uses: actions/setup-java@v4
+        if: matrix.platform == 'android'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: ruby/setup-ruby@v1
+        if: matrix.platform == 'ios'
+        with:
+          ruby-version: '3.3'
+      - name: Install Xcode project parser
+        if: matrix.platform == 'ios'
+        run: gem install xcodeproj --no-document
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ inputs.flutter_version || '' }}
+          cache: false
+      - name: Generate fixture
+        run: python3 scripts/create_validation_project.py "${{ runner.temp }}/flutter-skill-fixture" --platform "${{ matrix.platform }}" --apply
+      - name: Execute Flutter checks
+        run: python3 scripts/run_validation.py "${{ runner.temp }}/flutter-skill-fixture" --mode "${{ matrix.mode }}"
+      - name: Upload validation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.task }}-reports
+          path: |
+            ${{ runner.temp }}/flutter-skill-fixture/validation-results/
+            ${{ runner.temp }}/flutter-skill-fixture/pubspec.lock
+          if-no-files-found: warn
+          retention-days: 14

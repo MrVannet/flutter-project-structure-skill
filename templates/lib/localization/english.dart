@@ -1,0 +1,47 @@
+const Map<String, String> trEN = {
+  'home': 'Home',
+  'starting_app': 'Starting app…',
+  'startup_failed': 'Unable to start the app. Please try again.',
+  'retry': 'Retry',
+  'welcome': 'Welcome',
+  'app_language': 'App language',
+  'language_change_failed': 'Unable to change language. Please try again.',
+  'logout': 'Log out',
+  'setting': 'Setting',
+  'loading': 'Loading',
+  'login': 'Login',
+  'username': 'Username',
+  'password': 'Password',
+  'login_success': 'Login successful',
+  'search_hint': 'Search...',
+  // Dates
+  'today': 'Today',
+  'yesterday': 'Yesterday',
+  'seconds_ago': '{n}s ago',
+  'minutes_ago': '{n}m ago',
+  'hours_ago': '{n}h ago',
+  'days_ago': '{n}d ago',
+  // Notification category in the phone's settings
+  'notifications': 'Notifications',
+  // Units
+  'unit_km': '{n} km',
+  'unit_m': '{n} m',
+  'unit_min': '{n} min',
+  // Errors
+  'error_title': 'Error',
+  'something_went_wrong': 'Something went wrong',
+  'no_internet': 'No Internet',
+  'check_internet': 'Please check internet connection.',
+  'server_unavailable_title': 'Server unavailable',
+  'server_unavailable':
+      "We can't reach the server right now. Please try again later.",
+  'timeout_title': 'Request timed out',
+  'timeout': 'The server took too long to respond. Please try again.',
+  // Validation
+  'validation_required': 'This field is required',
+  'validation_email_invalid': 'Invalid email address',
+  'validation_password_short': 'Password must be at least {n} characters',
+  'validation_phone_invalid': 'Invalid phone number',
+  'validation_password_mismatch': 'Passwords do not match',
+  'validation_min_length': 'Minimum {n} characters',
+};

@@ -1,0 +1,9 @@
+{
+  "host": "https://uat-api.example.com/",
+  "root_api": "https://uat-api.example.com/api/",
+  "env_key": "uat",
+  "fcm_enabled": false,
+  "firebase_project_id": "",
+  "firebase_android_app_id": "",
+  "firebase_ios_app_id": ""
+}

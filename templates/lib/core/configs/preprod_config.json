@@ -1,0 +1,9 @@
+{
+  "host": "https://preprod-api.example.invalid/",
+  "root_api": "https://preprod-api.example.invalid/api/",
+  "env_key": "preprod",
+  "fcm_enabled": false,
+  "firebase_project_id": "",
+  "firebase_android_app_id": "",
+  "firebase_ios_app_id": ""
+}

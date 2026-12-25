@@ -1,0 +1,12 @@
+// Include from matching existing Debug/Profile/Release .xcconfig.
+PRODUCT_BUNDLE_IDENTIFIER = __BASE_ID__.uat
+APP_DISPLAY_NAME = __APP_NAME__ UAT
+APP_ENVIRONMENT = uat
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
+
+// Select the app Info.plist for this flavor; never add these files to Copy Bundle Resources.
+INFOPLIST_FILE = Runner/Info-uat.plist
+// Real Firebase registration values are required only for FCM-enabled builds.
+FIREBASE_PLIST_FILE = Runner/Config/GoogleService-Info-UAT.plist
+FIREBASE_PROJECT_ID =
+FIREBASE_IOS_APP_ID =

@@ -1,0 +1,157 @@
+import importlib.util
+import json
+import plistlib
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+import xml.etree.ElementTree as ET
+
+ROOT=Path(__file__).resolve().parents[1]
+spec=importlib.util.spec_from_file_location("generator",ROOT/"scripts/create_validation_project.py")
+generator=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(generator)
+
+class AutomationTests(unittest.TestCase):
+    def test_dry_run_and_overwrite_refusal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            # macOS reaches its temp folder through a symlink, which the generator refuses.
+            target=Path(tmp).resolve()/"new_app"
+            cmd=[sys.executable,str(ROOT/"scripts/create_validation_project.py"),str(target),"--platform","android"]
+            self.assertEqual(subprocess.run(cmd,capture_output=True).returncode,0)
+            self.assertFalse(target.exists())
+            target.mkdir()
+            self.assertNotEqual(subprocess.run(cmd,capture_output=True).returncode,0)
+    def test_fixture_overlay_and_android_kotlin_and_groovy(self):
+        for filename, min_line in [("build.gradle.kts","minSdk = flutter.minSdkVersion"),
+                                  ("build.gradle","minSdkVersion flutter.minSdkVersion")]:
+            with self.subTest(dsl=filename), tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp)
+                (root/"test").mkdir()
+                (root/"test/widget_test.dart").write_text("stock")
+                generator.prepare_overlay(root)
+                self.assertFalse((root/"test/widget_test.dart").exists())
+                self.assertIn("package:skill_validation/",(root/"test/flavor_guard_test.dart").read_text())
+                for flavor in generator.FLAVORS:
+                    c=json.loads((root/f"lib/core/configs/{flavor}_config.json").read_text())
+                    self.assertFalse(c["fcm_enabled"])
+                    self.assertEqual(c["host"],"http://127.0.0.1:8765/")
+                app=root/"android/app"
+                (app/"src/main").mkdir(parents=True)
+                (app/filename).write_text("android {\n    defaultConfig {\n        "+min_line+"\n    }\n}\n")
+                manifest=app/"src/main/AndroidManifest.xml"
+                manifest.write_text('<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:label="Old" /></manifest>')
+                generator.patch_android(root)
+                content=(app/filename).read_text()
+                for flavor in generator.ANDROID_FLAVORS:
+                    self.assertIn(flavor,content)
+                    source = app / "src" / flavor
+                    self.assertTrue((source / "AndroidManifest.xml").is_file())
+                    self.assertTrue((source / "res/values/strings.xml").is_file())
+                    self.assertFalse((source / "google-services.json").exists())
+                    self.assertTrue((source / "google-services.json.example").exists())
+                self.assertFalse((app / "src/prod").exists())
+                self.assertTrue((app / "proguard-rules.pro").is_file())
+                self.assertIn("proguard-rules.pro", content)
+                self.assertNotIn("__BASE_ID__",content)
+                self.assertIn("24",content)
+                self.assertIn("compileSdk = 37",content)
+                self.assertIn("oreLibraryDesugaringEnabled",content)
+                self.assertIn("desugar_jdk_libs",content)
+                self.assertTrue((app/"src/main/res/drawable/ic_notification.xml").is_file())
+                self.assertIn('default_notification_channel_id" android:value="general_notifications"',manifest.read_text())
+                self.assertEqual(ET.parse(manifest).getroot().find("application").get("{http://schemas.android.com/apk/res/android}allowBackup"),"false")
+                with self.assertRaises(ValueError):
+                    generator.patch_android(root)
+    def test_gradle_plugin_is_raised_but_never_lowered(self):
+        for before, after in (("9.1.0","9.1.1"),("9.2.0","9.2.0")):
+            with self.subTest(version=before), tempfile.TemporaryDirectory() as tmp:
+                path=Path(tmp)/"android/settings.gradle.kts";path.parent.mkdir()
+                path.write_text(f'id("com.android.application") version "{before}" apply false\n')
+                generator.patch_gradle_plugin(Path(tmp))
+                self.assertIn(f'version "{after}"',path.read_text())
+    def test_app_delegate_is_patched_or_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"ios/Runner/AppDelegate.swift";path.parent.mkdir(parents=True)
+            path.write_text("import UIKit\n  didFinishLaunchingWithOptions launchOptions: [K: Any]?\n  ) -> Bool {\n    return true\n")
+            generator.patch_app_delegate(Path(tmp))
+            self.assertIn("UNUserNotificationCenter.current().delegate",path.read_text())
+            path.write_text("unknown")
+            with self.assertRaises(ValueError):
+                generator.patch_app_delegate(Path(tmp))
+    def test_ios_plist_clone_preserves_generated_keys(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            runner=root/"ios/Runner";runner.mkdir(parents=True)
+            original={"CFBundleIdentifier":"$(PRODUCT_BUNDLE_IDENTIFIER)",
+                      "UIApplicationSceneManifest":{"test":True},
+                      "NSCameraUsageDescription":"Existing camera reason"}
+            (runner/"Info.plist").write_bytes(plistlib.dumps(original))
+            generator.prepare_ios_plists(root)
+            self.assertEqual(plistlib.loads((runner/"Info.plist").read_bytes()), original)
+            for flavor,suffix in {"prod":"PROD","preprod":"PreProd","uat":"UAT","sit":"SIT"}.items():
+                info=plistlib.loads((runner/f"Info-{flavor}.plist").read_bytes())
+                self.assertEqual(info["UIApplicationSceneManifest"],original["UIApplicationSceneManifest"])
+                self.assertEqual(info["NSCameraUsageDescription"],original["NSCameraUsageDescription"])
+                self.assertEqual(info["CFBundleDisplayName"],"$(APP_DISPLAY_NAME)")
+                self.assertFalse(info["FirebaseMessagingAutoInitEnabled"])
+                actual=runner/"Config"/f"GoogleService-Info-{suffix}.plist"
+                self.assertFalse(actual.exists())
+                self.assertTrue(plistlib.loads(actual.with_suffix(".plist.example").read_bytes())["PLACEHOLDER_ONLY"])
+            with self.assertRaises(ValueError):
+                generator.prepare_ios_plists(root)
+    def test_ios_copy_script_rejects_wrong_path_and_missing_real_file(self):
+        script=ROOT/"templates/native/ios/copy-firebase-plist.sh"
+        with tempfile.TemporaryDirectory() as tmp:
+            for flavor,suffix in {"prod":"PROD","preprod":"PreProd","uat":"UAT","sit":"SIT"}.items():
+                env={**os.environ,"APP_ENVIRONMENT":flavor,"FIREBASE_PLIST_FILE":"wrong.plist",
+                     "SRCROOT":tmp,"TARGET_BUILD_DIR":tmp,"UNLOCALIZED_RESOURCES_FOLDER_PATH":"app"}
+                result=subprocess.run(["sh",str(script)],env=env,capture_output=True,text=True)
+                self.assertNotEqual(result.returncode,0);self.assertIn("selection does not match",result.stderr)
+                env["FIREBASE_PLIST_FILE"]=f"Runner/Config/GoogleService-Info-{suffix}.plist"
+                result=subprocess.run(["sh",str(script)],env=env,capture_output=True,text=True)
+                self.assertNotEqual(result.returncode,0);self.assertIn("Missing actual Firebase plist",result.stderr)
+    def test_runner_rejects_non_fixture_and_unsafe_config(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            cmd=[sys.executable,str(ROOT/"scripts/run_validation.py"),str(root),"--mode","checks"]
+            self.assertNotEqual(subprocess.run(cmd,capture_output=True).returncode,0)
+            generator.prepare_overlay(root)
+            (root/generator.MARKER).write_text(json.dumps({"kind":"isolated-flutter-skill-validation","platforms":["android"],"fcm_enabled":False}))
+            file=root/"lib/core/configs/prod_config.json"
+            data=json.loads(file.read_text());data["host"]="https://example.invalid";file.write_text(json.dumps(data))
+            result=subprocess.run(cmd,capture_output=True,text=True)
+            self.assertNotEqual(result.returncode,0)
+            self.assertIn("unsafe or mismatched",result.stderr)
+    def test_runner_android_production_and_release_command_mapping(self):
+        spec=importlib.util.spec_from_file_location("runner",ROOT/"scripts/run_validation.py")
+        runner=importlib.util.module_from_spec(spec);spec.loader.exec_module(runner)
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);generator.prepare_overlay(root)
+            (root/generator.MARKER).write_text(json.dumps({"kind":"isolated-flutter-skill-validation","platforms":["android"],"fcm_enabled":False}))
+            issued=[]
+            def fake_run(command, **kwargs):
+                issued.append(command)
+                return subprocess.CompletedProcess(command,0)
+            with patch.object(sys,"argv",["run_validation.py",str(root),"--mode","android"]), patch.object(runner.shutil,"which",return_value="/fake/flutter"), patch.object(runner.subprocess,"run",side_effect=fake_run):
+                self.assertEqual(runner.main(),0)
+            builds=[cmd for cmd in issued if cmd[:3]==["flutter","build","apk"]]
+            self.assertEqual([cmd[cmd.index("--flavor")+1] for cmd in builds],["sit","uat","preprod","production","production"])
+            self.assertIn("--release",builds[-1])
+            self.assertIn("lib/main_prod.dart",builds[-1])
+    def test_runner_reports_unavailable_tooling_as_blocked(self):
+        spec=importlib.util.spec_from_file_location("runner",ROOT/"scripts/run_validation.py")
+        runner=importlib.util.module_from_spec(spec);spec.loader.exec_module(runner)
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            generator.prepare_overlay(root)
+            (root/generator.MARKER).write_text(json.dumps({"kind":"isolated-flutter-skill-validation","platforms":["android"],"fcm_enabled":False}))
+            with patch.object(sys,"argv",["run_validation.py",str(root),"--mode","checks"]), patch.object(runner.shutil,"which",return_value=None):
+                self.assertNotEqual(runner.main(),0)
+            report=json.loads((root/"validation-results/summary.json").read_text())
+            self.assertTrue(all(check["status"]=="blocked" for check in report))
+if __name__=="__main__":
+    unittest.main()
