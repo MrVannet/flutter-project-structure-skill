@@ -1,9 +1,0 @@
-{
-  "host": "https://sit-api.example.com/",
-  "root_api": "https://sit-api.example.com/api/",
-  "env_key": "sit",
-  "fcm_enabled": false,
-  "firebase_project_id": "",
-  "firebase_android_app_id": "",
-  "firebase_ios_app_id": ""
-}

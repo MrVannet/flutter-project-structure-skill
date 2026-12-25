@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Flavor-specific overrides; main manifest retains permissions, components and backup policy. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:label="@string/app_name" />
-</manifest>

@@ -2,9 +2,7 @@
 name: flutter-project-structure
 description: Create, configure, generate, migrate, review, or validate feature-first Flutter MVVM projects with splash_screen, home_screen and authentication using BLoC, Dio, GoRouter, English/Khmer localization, secure storage, Dart config files, native Android Gradle flavors, iOS Xcode schemes, Firebase Cloud Messaging (FCM), and SIT/UAT/PreProd/Prod. Trigger for Flutter scaffolding, lib folder organization, feature modules, environment setup, push notifications, product flavors, bundle identifiers, secure token rotation, single-flight refresh, expired sessions, and architecture review.
 license: MIT
-metadata:
-  author: vannet
-  version: "1.7.0"
+metadata: {author: vannet, version: "1.7.0"}
 ---
 
 # Flutter Project Structure
@@ -18,6 +16,14 @@ metadata:
 - Create an isolated validation fixture and execute Flutter analysis, unit/widget/loopback tests, or compile all four Android/iOS flavors locally or in GitHub Actions.
 
 ## Workflow
+
+**First, unpack the templates.** In this edition `templates/` is packed in `templates.zip` to fit the catalog's file limit. If `templates/` is missing, run this in the skill's own folder before following any step or link that uses it:
+
+```bash
+python3 -m zipfile -e templates.zip .
+```
+
+The same files can be read at https://github.com/MrVannet/flutter-project-structure-skill/tree/main/templates.
 
 1. Inspect AGENTS.md, pubspec.yaml, SDK, lib/, Android/iOS files, existing conventions, tests and working-tree state. Select scaffold, targeted configuration, feature generation, migration, read-only audit or validation. Use `python3 scripts/validate_structure.py --project TARGET` for a read-only baseline.
 2. Follow [references/architecture.md](references/architecture.md) for the original feature-first folder tree, BLoC events/state, repositories, networking, routes, localization, storage, widgets, templates and tests. Preserve working conventions; copy only required templates and their dependencies.
