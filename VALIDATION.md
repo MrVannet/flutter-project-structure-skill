@@ -160,3 +160,17 @@ emulator and a phone appeared in the Firebase console.
 
 Not executed: a crash report from an iOS device, readable native iOS crashes in
 the console, CocoaPods builds, the Groovy snippet, signing, and GitHub Actions.
+
+
+## v1.9.0 package versions chosen by the project
+
+Removed the fixed package versions. Added scripts/plan_dependencies.py,
+scripts/tested_versions.json and structure checks for both.
+
+Run on macOS with Flutter 3.47.5: structure validator and 13 Python tests passed.
+On a fresh fixture with the newest versions pub chose, including go_router 18 and
+cached_network_image 4, analysis and all Dart tests passed. In an existing
+project the script kept every package and changed nothing.
+
+Not executed when this version was committed: Android and iOS builds with the
+newest versions, an older Flutter SDK, FVM projects, and GitHub Actions.

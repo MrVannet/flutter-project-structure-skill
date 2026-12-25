@@ -147,6 +147,42 @@ class AutomationTests(unittest.TestCase):
                 file=root/f"lib/core/configs/{flavor}_config.json"
                 data=json.loads(file.read_text());del data["crashlytics_enabled"];file.write_text(json.dumps(data))
             self.assertEqual(failures(root),[])
+    def plan(self, pubspec, lock="", code="", dart="3.13.4", extra=()):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/"lib").mkdir()
+            (root/"pubspec.yaml").write_text(pubspec);(root/"lib/a.dart").write_text(code)
+            if lock: (root/"pubspec.lock").write_text(lock)
+            before={f:f.read_bytes() for f in root.rglob("*") if f.is_file()}
+            result=subprocess.run([sys.executable,str(ROOT/"scripts/plan_dependencies.py"),"--project",tmp,
+                                   "--dart-version",dart,*extra],capture_output=True,text=True)
+            self.assertEqual(before,{f:f.read_bytes() for f in root.rglob("*") if f.is_file()})
+            return result.returncode,result.stdout
+    def test_dependency_plan_adds_only_missing_packages(self):
+        pubspec="name: app\nenvironment:\n  sdk: ^3.12.0\ndependencies:\n  flutter:\n    sdk: flutter\n  dio: ^5.9.2 # http\n"
+        lock='packages:\n  dio:\n    dependency: "direct main"\n    description:\n      name: dio\n    source: hosted\n    version: "5.11.1"\n'
+        code="import 'package:dio/dio.dart';\nimport 'package:app/b.dart';\nimport 'package:intl/intl.dart';\nimport 'package:flutter/material.dart';\nimport 'package:flutter_localizations/flutter_localizations.dart';\n"
+        status,out=self.plan(pubspec,lock,code,extra=("--packages","go_router"))
+        self.assertEqual(status,0,out)
+        self.assertIn("KEEP  dio 5.11.1",out)
+        self.assertIn("flutter pub add 'flutter_localizations@{sdk: flutter}' go_router intl@any",out)
+        self.assertNotIn("dio@",out);self.assertNotIn("app",out.split("pub add")[1])
+        status,out=self.plan(pubspec,lock,"import 'package:dio/dio.dart';")
+        self.assertEqual(status,0);self.assertIn("Nothing to add.",out)
+        newest=json.loads((ROOT/"scripts/tested_versions.json").read_text())["go_router"][1]
+        status,out=self.plan(pubspec,lock,extra=("--tested","--packages","go_router"))
+        self.assertIn(f"flutter pub add 'go_router@^{newest}'",out)
+    def test_dependency_plan_asks_about_other_majors_and_old_sdk(self):
+        base="name: app\nenvironment:\n  sdk: ^3.12.0\ndependencies:\n"
+        code="import 'package:go_router/go_router.dart';"
+        for line,expected in (("go_router: ^99.0.0","newer major"),("go_router: ^14.0.0","older major"),
+                              ("go_router: ^17.0.0","older than the tested"),("go_router: any","no version limit")):
+            with self.subTest(line=line):
+                status,out=self.plan(base+"  "+line+"\n",code=code)
+                self.assertEqual(status,1);self.assertIn(expected,out);self.assertIn("Nothing to add.",out)
+        status,out=self.plan(base+"  go_router:\n    git:\n      url: https://example.com/x.git\n",code=code)
+        self.assertEqual(status,0);self.assertIn("KEEP  go_router: git:",out)
+        status,out=self.plan(base.replace("3.12","3.8"),code=code,dart="3.8.1")
+        self.assertEqual(status,1);self.assertIn("ask whether to upgrade Flutter",out);self.assertNotIn("pub add",out)
     def test_runner_rejects_non_fixture_and_unsafe_config(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
