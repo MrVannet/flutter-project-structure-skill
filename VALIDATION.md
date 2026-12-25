@@ -169,8 +169,10 @@ scripts/tested_versions.json and structure checks for both.
 
 Run on macOS with Flutter 3.47.5: structure validator and 13 Python tests passed.
 On a fresh fixture with the newest versions pub chose, including go_router 18 and
-cached_network_image 4, analysis and all Dart tests passed. In an existing
-project the script kept every package and changed nothing.
+cached_network_image 4, analysis and all Dart tests passed, as did debug builds
+of all four flavors on Android and iOS (unsigned, Xcode 27.2) and the Android
+production R8 release. In an existing project the script kept every package and
+changed nothing.
 
-Not executed when this version was committed: Android and iOS builds with the
-newest versions, an older Flutter SDK, FVM projects, and GitHub Actions.
+Not executed: running these builds on a device, an older Flutter SDK, FVM
+projects, signing, and GitHub Actions.
