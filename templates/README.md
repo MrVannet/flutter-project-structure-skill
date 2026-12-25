@@ -109,7 +109,7 @@ navigate after them yourself.
 
 ```text
 lib/
-├── core/            # configs, network, routes, storage, theme, utils, widgets, FCM
+├── core/            # configs, network, routes, storage, theme, utils, widgets, FCM, crash reports
 ├── features/        # one folder per feature
 │   ├── auth/        # model, repository, view, viewmodel
 │   ├── home_screen/ # view, viewmodel
@@ -136,6 +136,25 @@ flutter test test/flavor_guard_test.dart test/network_test.dart --dart-define-fr
 ```
 
 The last command uses local servers on ports 8765 and 8766 only.
+
+## Crash reports
+
+Firebase Crashlytics is off (`crashlytics_enabled: false`) until Firebase is
+registered for each environment. Once on, only release builds report. Errors
+nobody caught are sent from
+`lib/core/crash_reporting/crash_reporting_service.dart`. Never add tokens,
+passwords or personal data to a report.
+
+To turn it on for a flavor:
+
+1. Set `crashlytics_enabled` to `true` in `lib/core/configs/<flavor>_config.json`.
+2. Android: set `mappingFileUploadEnabled = true` for the flavor in
+   `android/app/build.gradle.kts`.
+3. iOS: set `CRASHLYTICS_ENABLED = YES` for the flavor.
+
+A release build of an enabled flavor uploads its symbol files to Firebase, so
+it needs internet. If you build with `--obfuscate`, upload the Dart symbols too
+with `firebase crashlytics:symbols:upload`.
 
 ## Placeholders to replace
 

@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
 import '../configs/config_reader.dart';
+import '../configs/firebase_setup.dart';
 import '../configs/environment.dart';
 
 /// Background isolates do not navigate, access UI state or log payloads.
@@ -24,25 +24,7 @@ class FcmService {
 
   static Future<FcmService?> initialize() async {
     if (!ConfigReader.fcmEnabled) return null;
-    if (kIsWeb ||
-        (defaultTargetPlatform != TargetPlatform.android &&
-            defaultTargetPlatform != TargetPlatform.iOS)) {
-      throw StateError('FCM native configuration required for this platform');
-    }
-    final expectedAppId = defaultTargetPlatform == TargetPlatform.android
-        ? ConfigReader.firebaseAndroidAppId
-        : ConfigReader.firebaseIosAppId;
-    final expectedProject = ConfigReader.firebaseProjectId;
-    if (expectedAppId.isEmpty || expectedProject.isEmpty) {
-      throw StateError('FCM registration missing');
-    }
-    final app = Firebase.apps.isEmpty
-        ? await Firebase.initializeApp()
-        : Firebase.app();
-    if (app.options.projectId != expectedProject ||
-        app.options.appId != expectedAppId) {
-      throw StateError('Firebase registration does not match active flavor');
-    }
+    await FirebaseSetup.ensureInitialized();
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
     return FcmService._(
       FirebaseMessaging.instance,

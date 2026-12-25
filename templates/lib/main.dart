@@ -8,6 +8,7 @@ import 'package:intl/date_symbol_data_local.dart';
 
 import 'core/configs/config_reader.dart';
 import 'core/configs/environment.dart';
+import 'core/crash_reporting/crash_reporting_service.dart';
 import 'core/fcm_config/fcm_service.dart';
 import 'core/fcm_config/local_notification_service.dart';
 import 'core/network/app_services.dart';
@@ -30,6 +31,7 @@ Future<void> main() => mainCommon();
 Future<void> mainCommon({Environment? expectedEnvironment}) async {
   WidgetsFlutterBinding.ensureInitialized();
   ConfigReader.initialize(expectedEnvironment: expectedEnvironment);
+  await CrashReportingService.initialize();
   await SharedPreferenceService.init();
   await initializeDateFormatting();
   AppLanguage.init();

@@ -10,11 +10,12 @@ void main() {
       expect(() => ConfigReader.initialize(expectedEnvironment: Environment.uat),
           throwsStateError);
     });
-    test('local fixture restores sit configuration and disables FCM', () async {
+    test('local fixture restores sit configuration and disables Firebase', () async {
       ConfigReader.initialize();
       expect(ConfigReader.env, Environment.sit);
       expect(ConfigReader.host(), 'http://127.0.0.1:8765/');
       expect(ConfigReader.fcmEnabled, isFalse);
+      expect(ConfigReader.crashlyticsEnabled, isFalse);
       expect(await FcmService.initialize(), isNull);
     });
   });

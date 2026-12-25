@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run only in an FCM-enabled target build phase. Fixture never invokes this.
+# Run only when FCM_ENABLED or CRASHLYTICS_ENABLED is YES. Fixture never invokes this.
 set -eu
 case "${APP_ENVIRONMENT:-}" in
     prod) expected="Runner/Config/GoogleService-Info-PROD.plist" ;;

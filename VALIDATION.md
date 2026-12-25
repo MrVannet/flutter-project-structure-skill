@@ -142,3 +142,21 @@ Android emulator (high importance) and an iOS simulator, and was cleared again.
 
 Not executed: a Firebase push delivered to an open app with this version, taps on
 a device, APNs delivery, signing, and GitHub Actions.
+
+
+## v1.8.0 crash reports with Firebase Crashlytics
+
+Added CrashReportingService, FirebaseSetup (shared with FCM), the
+crashlytics_enabled setting, the iOS symbol upload script and the matching
+native entries. The fixture keeps Crashlytics off. The structure validator
+checks the setup, and does not fail existing projects without Crashlytics.
+
+Run on macOS with Flutter 3.47.5 and Xcode 27.2 on fresh fixtures: analysis, all
+Dart tests, debug builds of all four flavors on Android and iOS (unsigned), and
+the Android production R8 release. Eleven Python tests passed. In a real project
+with these files and Firebase registered, release builds showed reporting on for
+SIT and off for UAT on an Android emulator, and one test crash each from an
+emulator and a phone appeared in the Firebase console.
+
+Not executed: a crash report from an iOS device, readable native iOS crashes in
+the console, CocoaPods builds, the Groovy snippet, signing, and GitHub Actions.

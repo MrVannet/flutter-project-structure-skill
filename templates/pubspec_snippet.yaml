@@ -24,6 +24,8 @@ dependencies:
   # Resolve compatible official Firebase versions with flutter pub add.
   firebase_core: any
   firebase_messaging: any
+  # Crash reports. Needs native setup: see references/crashlytics-configuration.md.
+  firebase_crashlytics: any
   # Shows pushes while the app is open. Needs native setup: see
   # references/fcm-configuration.md.
   flutter_local_notifications: ^23.2.0
