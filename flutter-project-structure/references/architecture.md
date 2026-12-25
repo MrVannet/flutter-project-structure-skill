@@ -138,7 +138,7 @@ Create a directory or file only when it is requested or the project needs it; do
 
 - When you create a file from the tree, copy its template and adapt names, endpoints, and keys to the project. Do not write your own version from scratch.
 - Copy the local files a template imports too, or check that the project already has them. For example, `app_services.dart` needs `config_reader.dart`, `constants.dart`, `app_logger.dart`, `check_internet_service.dart`, `helper_service.dart`, `network_error_model.dart`, `result.dart`, and the secure storage service.
-- Merge `templates/pubspec_snippet.yaml` into the project's `pubspec.yaml`, keeping only the packages the copied files import. Raise the project's `environment: sdk:` constraint only if it is lower than the snippet's; never lower it, because that changes the Dart language version and can break existing code.
+- Add packages as described in [Package versions](#package-versions). Raise the project's `environment: sdk:` constraint only if it is lower than the snippet's; never lower it, because that changes the Dart language version and can break existing code.
 - The templates contain example values: `example.com` hosts, the `auth/login` endpoint, the `accessToken`/`access_token` response keys, the colors in `app_color.dart`, and the starter Home screen in `features/home_screen/` (replace business content only when supplied). Replace them with the project's real values, or tell the user which ones still need replacing.
 - `templates/lib/main.dart` and `templates/lib/core/routes/config_router.dart` wire up the auth feature. When auth is not added, remove all of it so they compile without `features/auth/`:
   - in main.dart: remove the auth imports, providers and expiration callback when not required; retain flutter_bloc for splash/home Cubits and adapt startup initialization for the auth-free app.
@@ -159,13 +159,25 @@ Create a directory or file only when it is requested or the project needs it; do
 - The auth tests encode the template labels Login, Login successful and Home. Update matching tests when changing screen text.
 - A test passing is evidence only for what it asserts. Before changing a test to make it pass, check that the behavior it expects is what the user should see.
 
+### Package versions
+
+The skill has no fixed package versions. `templates/pubspec_snippet.yaml` only names the packages; `flutter pub add` chooses the newest release that fits the project's Flutter version and writes the real number to `pubspec.yaml`:
+
+1. After copying the templates (or before, with `--packages dio go_router`), run `python3 scripts/plan_dependencies.py --project TARGET`. It reads the project's Dart version, `pubspec.yaml`, `pubspec.lock` and imports, and changes nothing. Use `--flutter "fvm flutter"` for FVM projects.
+2. `KEEP`: the project has the package. Never upgrade, downgrade or re-add it without asking.
+3. `ADD`: run the printed `flutter pub add` command. It has no version numbers, so a new `flutter create` project gets the newest versions that work together, also new major versions. Commit `pubspec.lock` in apps.
+4. Run the script again. It compares the result with `scripts/tested_versions.json`, the oldest and newest versions the templates were tested with. `CHECK`: tell the user and decide before continuing. For a different major version, keep the project's version and adapt the copied code to it.
+5. Run `flutter analyze` and the tests. If a newer release breaks the templates, first adapt the code to it. If that is not a small change, use the newest tested version for that package: the script prints it with `--tested --packages NAME` while the package is not declared yet, for example `go_router@^18.2.1`. Tell the user.
+
+Do not use `any` in a project, except for `intl` and the two `*_platform_interface` test packages, whose versions follow other packages. When the full fixture validation passes with newer versions, update `scripts/tested_versions.json`; the fixture always uses the newest ones.
+
 ### Requirements
 
-- **SDK:** the package versions in `pubspec_snippet.yaml` need **Dart 3.12+ (Flutter 3.44+)**; `flutter_local_notifications` 23 sets that floor, and without FCM it is Dart 3.10+ (Flutter 3.38+) from `go_router` 17. The splash, notification and auth viewmodels use private named parameters (Dart 3.12); the rest of the template code needs Dart 3.7+ (wildcard `_` parameters, sealed classes, switch expressions, `Color.withValues`). `cached_network_image` 4.x needs Flutter 3.44+, so the snippet stays on 3.x.
+- **SDK:** the packages and templates need **Dart 3.12+ (Flutter 3.44+)**; `flutter_local_notifications` 23 sets that floor, and without FCM it is Dart 3.10+ (Flutter 3.38+) from `go_router` 17. The splash, notification and auth viewmodels use private named parameters (Dart 3.12); the rest of the template code needs Dart 3.7+ (wildcard `_` parameters, sealed classes, switch expressions, `Color.withValues`).
 - **Platforms:** `flutter_secure_storage` needs **Android `minSdk` 24** and **iOS 13**. New projects already meet this. In an existing project, check `minSdk` in `android/app/build.gradle(.kts)` and the iOS deployment target, and raise them (telling the user) before adding the package. The iOS target is `platform :ios` in `ios/Podfile` when the project uses CocoaPods, and `IPHONEOS_DEPLOYMENT_TARGET` in `ios/Runner.xcodeproj/project.pbxproj` otherwise (new projects use Swift Package Manager and have no Podfile; do not create one).
 - **Android backup:** set `android:allowBackup="false"` on `<application>` in `android/app/src/main/AndroidManifest.xml`. Android Auto Backup otherwise restores the encrypted tokens without their Keystore key, and every read fails with `InvalidKeyException` (see the `flutter_secure_storage` README). If the app needs backups for other data, exclude this plugin's files with backup rules instead (`fullBackupContent` and, for Android 12+, `dataExtractionRules`), and tell the user which option you chose.
 
-Check `environment: sdk:` in the project's `pubspec.yaml` first. For an older SDK, ask the user whether to upgrade. If not, choose older package versions that the SDK supports (for `go_router`, an older major; fix any renamed API that `flutter analyze` reports), and for Dart below 3.7 adapt the copied code (`(_, __)` instead of `(_, _)`, `withOpacity` instead of `withValues`).
+Check `environment: sdk:` in the project's `pubspec.yaml` first. For an older SDK, ask the user whether to upgrade. If not, run `flutter pub add` with the package names only, so pub chooses older versions that the SDK supports (for `go_router`, an older major; fix any renamed API that `flutter analyze` reports), and for Dart below 3.7 adapt the copied code (`(_, __)` instead of `(_, _)`, `withOpacity` instead of `withValues`).
 
 ## Folder responsibilities and rules
 

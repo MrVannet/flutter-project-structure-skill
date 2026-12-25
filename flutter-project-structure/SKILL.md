@@ -2,7 +2,7 @@
 name: flutter-project-structure
 description: Create, configure, generate, migrate, review, or validate feature-first Flutter MVVM projects with splash_screen, home_screen and authentication using BLoC, Dio, GoRouter, English/Khmer localization, secure storage, Dart config files, native Android Gradle flavors, iOS Xcode schemes, Firebase Cloud Messaging (FCM), Firebase Crashlytics, and SIT/UAT/PreProd/Prod. Trigger for Flutter scaffolding, lib folder organization, feature modules, environment setup, push notifications, crash reporting, product flavors, bundle identifiers, secure token rotation, single-flight refresh, expired sessions, and architecture review.
 license: MIT
-metadata: {author: vannet, version: "1.8.0"}
+metadata: {author: vannet, version: "1.9.0"}
 ---
 
 # Flutter Project Structure
@@ -26,7 +26,7 @@ python3 -m zipfile -e templates.zip .
 The same files can be read at https://github.com/MrVannet/flutter-project-structure-skill/tree/main/templates.
 
 1. Inspect AGENTS.md, pubspec.yaml, SDK, lib/, Android/iOS files, existing conventions, tests and working-tree state. Select scaffold, targeted configuration, feature generation, migration, read-only audit or validation. Use `python3 scripts/validate_structure.py --project TARGET` for a read-only baseline.
-2. Follow [references/architecture.md](references/architecture.md) for the original feature-first folder tree, BLoC events/state, repositories, networking, routes, localization, storage, widgets, templates and tests. Preserve working conventions; copy only required templates and their dependencies.
+2. Follow [references/architecture.md](references/architecture.md) for the original feature-first folder tree, BLoC events/state, repositories, networking, routes, localization, storage, widgets, templates and tests. Preserve working conventions; copy only required templates and their dependencies. Choose package versions with `python3 scripts/plan_dependencies.py --project TARGET` (read-only): keep what the project has, and add missing packages with the printed `flutter pub add` command, which has no fixed numbers so Flutter chooses the newest compatible versions. Never write version numbers from memory. Settle every `CHECK` line first. See "Package versions" in that reference.
 3. Configure four environments using [references/flavor-configuration.md](references/flavor-configuration.md): SIT, UAT, PreProd and Prod, with one native flavor, Dart entrypoint and non-secret JSON file per environment. Retain the existing production enum/key for compatibility; map it to Android production and retain iOS prod. Validate alignment at startup.
 4. Configure Android Gradle using [references/android-flavors.md](references/android-flavors.md). Merge Kotlin or Groovy product flavor snippets. Create android/app/src/{production,preprod,uat,sit}/AndroidManifest.xml and res/values/strings.xml; merge supplied icons and real per-flavor Firebase JSON. Add app/proguard-rules.pro and configure the existing release build type, preserving signing and optimization policy. Never fabricate Firebase files.
 5. Configure iOS using [references/ios-flavors.md](references/ios-flavors.md). Use shared lowercase schemes, matching Debug/Profile/Release configurations, actual bundle IDs, display names, icons, separate Info-{prod,preprod,uat,sit}.plist files, and exact-case Firebase plist selection from Runner/Config. Preserve existing signing/capabilities and build dependency manager.
@@ -51,7 +51,7 @@ The same files can be read at https://github.com/MrVannet/flutter-project-struct
 
 - Never overwrite existing files, signing settings, or user edits blindly. No destructive edits, Git commits/pushes, publication, or deployment without authorization. Audit is read-only.
 - Preserve existing BLoC MVVM, feature ownership, import direction, English/Khmer localization, auth, routing and storage conventions. Do not introduce a dedicated dependency injection layer or service locator.
-- No custom flavor/FCM packages; use native Flutter/Dart and official Firebase packages, plus flutter_local_notifications for pushes that arrive while the app is open. Add only justified dependencies.
+- No custom flavor/FCM packages; use native Flutter/Dart and official Firebase packages, plus flutter_local_notifications for pushes that arrive while the app is open. Add only justified dependencies. Never change the version of a package the project already uses without asking.
 - No secret values in JSON, source or logs; do not log device tokens, payloads, credentials or private request content, and keep them out of crash reports.
 - Never guess backend contracts, registered app IDs, Firebase options or signing details; existing example auth endpoints are illustrative only.
 - Fail closed on flavor/Firebase mismatch; disable FCM and Crashlytics until supplied registration is verified. Do not silently fall back to production.

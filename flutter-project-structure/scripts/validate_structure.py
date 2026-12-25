@@ -188,6 +188,15 @@ def main():
           "Splash and Home router wiring (lexical)")
     check((base / "test/startup_home_test.dart").is_file(), "Startup/Home regression tests")
     if not args.project:
+        snippet = text(base / "pubspec_snippet.yaml")
+        numbers = re.findall(r"(?m)^  (\w+): (?!any\b)\S", snippet.split("dependencies:", 1)[-1])
+        check(set(numbers) <= {"uses"}, "Package list has no fixed versions")
+        tested = json.loads(text(ROOT / "scripts/tested_versions.json") or "{}")
+        named = set(re.findall(r"(?m)^  (\w+): any\b", snippet)) - {"intl", "flutter_secure_storage_platform_interface", "plugin_platform_interface"}
+        check(named == set(tested) - {"_comment"}, "Tested version range for every package")
+        packages = {m for folder in ("lib", "test") for f in (base / folder).rglob("*.dart")
+                    for m in re.findall(r"import 'package:(\w+)/", text(f))} - {"flutter", "flutter_test", "your_app"}
+        check(all(re.search(rf"(?m)^  {name}:", snippet) for name in packages), "Every imported package is listed")
         skill = text(ROOT / "SKILL.md")
         for link in re.findall(r"\]\((references/[^)]+)\)", skill):
             check((ROOT / link).is_file(), link)

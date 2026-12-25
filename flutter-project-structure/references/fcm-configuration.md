@@ -1,6 +1,6 @@
 # FCM configuration
 
-Use official firebase_core and firebase_messaging. The template integrates FcmService.initialize in mainCommon after ConfigReader; FCM is disabled until fcm_enabled=true with supplied registrations. Resolve compatible versions on the actual Flutter SDK before use. No custom FCM package; flutter_local_notifications only displays pushes while the app is open.
+Use official firebase_core and firebase_messaging. The template integrates FcmService.initialize in mainCommon after ConfigReader; FCM is disabled until fcm_enabled=true with supplied registrations. Choose versions with scripts/plan_dependencies.py. No custom FCM package; flutter_local_notifications only displays pushes while the app is open.
 
 ## Environment isolation
 - Register the Android/iOS applications for each flavor in its designated Firebase project (prefer separate projects for each environment). Use real platform-specific app IDs and project IDs in Dart config; package names/bundle IDs must agree with native files.
