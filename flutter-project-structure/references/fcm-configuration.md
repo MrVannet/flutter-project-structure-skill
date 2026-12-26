@@ -5,7 +5,7 @@ Use official firebase_core and firebase_messaging. The template integrates FcmSe
 ## Environment isolation
 - Register the Android/iOS applications for each flavor in its designated Firebase project (prefer separate projects for each environment). Use real platform-specific app IDs and project IDs in Dart config; package names/bundle IDs must agree with native files.
 - Merge native setup described in android-flavors.md and ios-flavors.md before enabling Firebase. Native Firebase can initialize ahead of Dart, so correct build-time file selection and disabled messaging auto-init are essential; runtime checks are a second layer.
-- `FirebaseSetup.ensureInitialized()` initializes the default Firebase app once, shared with Crashlytics. Identity mismatch stops startup. Never configure default production as a fallback. Use approved non-production apps only for delivery tests.
+- `FirebaseSetup.ensureInitialized()` initializes the default Firebase app once, shared with the other Firebase services. Identity mismatch stops startup. Never configure default production as a fallback. Use approved non-production apps only for delivery tests.
 
 ## Notification lifecycle
 - FcmService.requestPermission handles the SDK response; auto-init is enabled only for authorized/provisional access. Persist permission-request state where needed; on Android 13+ denied can also mean not requested. Do not request repeatedly or without context. APNs token may not be available immediately; defer FCM retrieval and retry when ready.

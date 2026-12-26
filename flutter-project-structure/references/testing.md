@@ -17,6 +17,8 @@ For iOS, validate all four Info plist files and matching Xcode INFOPLIST_FILE va
 
 Crash reports: run flutter test test/crash_reporting_test.dart. Verify that one enabled flavor reports and a disabled one does not, as described in crashlytics-configuration.md.
 
+Analytics and Performance: run flutter test test/analytics_test.dart test/performance_test.dart. Verify screen names without IDs, endpoint names without IDs or queries, and that a failing measurement does not break a request. On a device, check one enabled and one disabled flavor as described in analytics-configuration.md and performance-configuration.md.
+
 Token refresh: run `flutter test test/token_refresh_test.dart test/secure_storage_test.dart` and the separate loopback network suite. Expect single-flight rotation, late-401 reuse, missing-adapter fallback, transient cooldown, logout/login race protection, authenticated GET retry once, no write replay, no refresh on anonymous 401 and storage migration. Actual backend tests require supplied contracts and authorized non-production environments.
 
 Startup and Home: run flutter test test/startup_home_test.dart test/app_test.dart. Verify guarded startup, retry, session restoration, safe local language selection, compact/wide layouts, logout and Cubit disposal.

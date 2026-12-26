@@ -24,7 +24,11 @@ def main():
     def text(path):
         return path.read_text(encoding="utf-8") if path.is_file() else ""
     def uses_firebase(config):
-        return config.get("fcm_enabled") or config.get("crashlytics_enabled")
+        return any(config.get(f"{name}_enabled") for name in ("fcm", "crashlytics", "analytics", "performance"))
+    def firebase_file(rel):
+        # Before v1.10 these folders were directly in core/; existing projects may keep them there.
+        path = base / "lib/core/fcm_services" / rel
+        return base / "lib/core" / rel if args.project and not path.is_file() else path
     check(base.is_dir(), "target exists")
     keys = None
     for flavor in FLAVORS:
@@ -38,9 +42,11 @@ def main():
             check(obj.get("env_key") in ({"production","prod"} if flavor == "prod" else {flavor}),
                   f"{flavor} environment mapping")
             check(isinstance(obj.get("fcm_enabled"),bool), f"{flavor} FCM flag")
-            # Existing projects may not use Crashlytics.
-            if not args.project or "crashlytics_enabled" in obj:
-                check(isinstance(obj.get("crashlytics_enabled"),bool), f"{flavor} Crashlytics flag")
+            # Existing projects may not use these.
+            for name in ("Crashlytics", "Analytics", "Performance"):
+                key = f"{name.lower()}_enabled"
+                if not args.project or key in obj:
+                    check(isinstance(obj.get(key),bool), f"{flavor} {name} flag")
             if uses_firebase(obj):
                 check(all(obj.get(k) for k in ("firebase_project_id","firebase_android_app_id",
                     "firebase_ios_app_id")), f"{flavor} Firebase identifiers supplied")
@@ -51,7 +57,7 @@ def main():
         source = text(base / "lib" / f"main_{flavor}.dart")
         check(f"Environment.{'production' if flavor == 'prod' else flavor}" in source and
               "mainCommon" in source, f"{flavor} entrypoint")
-    check((base / "lib/core/fcm_config/fcm_service.dart").is_file(), "FCM service exists")
+    check(firebase_file("fcm_config/fcm_service.dart").is_file(), "FCM service exists")
     if not args.project:  # existing projects may keep storage in shared/
         core = base / "lib/core"
         for name in ("secure_storage_service", "session_model", "shared_preference_service"):
@@ -134,7 +140,7 @@ def main():
                     f"viewmodel/{feature}_view_model_state.dart"):
             check((prefix / rel).is_file(), f"{feature} feature: {rel}")
     # Existing projects may show notifications another way; check only this setup.
-    local = text(base / "lib/core/fcm_config/local_notification_service.dart")
+    local = text(firebase_file("fcm_config/local_notification_service.dart"))
     if not args.project:
         check(bool(local), "Local notification service exists")
         check((base / "test/notification_test.dart").is_file(), "Notification regression tests")
@@ -157,7 +163,7 @@ def main():
             check("UNUserNotificationCenter.current().delegate" in text(base / "ios/Runner/AppDelegate.swift"),
                   "iOS notification delegate (lexical)")
     # Only for projects that use this Crashlytics setup.
-    crash = text(base / "lib/core/crash_reporting/crash_reporting_service.dart")
+    crash = text(firebase_file("crash_reporting/crash_reporting_service.dart"))
     if not args.project:
         check(bool(crash), "Crash reporting service exists")
         check((base / "test/crash_reporting_test.dart").is_file(), "Crash reporting regression tests")
@@ -182,6 +188,33 @@ def main():
                           f"iOS {flavor} crash reports off until enabled")
                 except (OSError, ValueError, plistlib.InvalidFileException):
                     check(False, f"iOS {flavor} Info plist readable for Crashlytics")
+    # Only for projects that use this Analytics or Performance setup.
+    network = text(base / "lib/core/network/app_services.dart")
+    for name, android_keys, ios_keys in (
+        ("analytics", ("firebase_analytics_collection_enabled", "google_analytics_automatic_screen_reporting_enabled"),
+         ("FIREBASE_ANALYTICS_COLLECTION_ENABLED", "FirebaseAutomaticScreenReportingEnabled")),
+        ("performance", ("firebase_performance_collection_enabled",), ("firebase_performance_collection_enabled",))):
+        service = text(firebase_file(f"{name}/{name}_service.dart"))
+        if not args.project:
+            check(bool(service), f"{name} service exists")
+            check((base / f"test/{name}_test.dart").is_file(), f"{name} regression tests")
+        if not service:
+            continue
+        native = base / ("android" if args.project else "native/android")
+        if native.is_dir():
+            manifest = text(native / ("app/src/main/AndroidManifest.xml" if args.project else "manifest-merge.xml"))
+            check(all(re.search(key + r'"\s+android:value="false"', manifest) for key in android_keys),
+                  f"Android {name} off until enabled")
+        runner = base / ("ios/Runner" if args.project else "native/ios/Runner")
+        if runner.is_dir():
+            for flavor in FLAVORS:
+                try:
+                    info = plistlib.loads((runner / f"Info-{flavor}.plist").read_bytes())
+                    check(all(info.get(key) is False for key in ios_keys), f"iOS {flavor} {name} off until enabled")
+                except (OSError, ValueError, plistlib.InvalidFileException):
+                    check(False, f"iOS {flavor} Info plist readable for {name}")
+        if name == "performance":
+            check("PerformanceService.measure(" in network, "API requests are measured (lexical)")
     router = text(base / "lib/core/routes/config_router.dart")
     check(all(marker in router for marker in ("SplashScreen", "HomeScreen",
                                                "startupReady", "AppRoutes.splash")),

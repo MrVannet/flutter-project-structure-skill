@@ -38,7 +38,8 @@ class AutomationTests(unittest.TestCase):
                 for flavor in generator.FLAVORS:
                     c=json.loads((root/f"lib/core/configs/{flavor}_config.json").read_text())
                     self.assertFalse(c["fcm_enabled"])
-                    self.assertIs(c["crashlytics_enabled"],False)
+                    for name in ("crashlytics","analytics","performance"):
+                        self.assertIs(c[f"{name}_enabled"],False)
                     self.assertEqual(c["host"],"http://127.0.0.1:8765/")
                 app=root/"android/app"
                 (app/"src/main").mkdir(parents=True)
@@ -64,7 +65,9 @@ class AutomationTests(unittest.TestCase):
                 self.assertIn("desugar_jdk_libs",content)
                 self.assertTrue((app/"src/main/res/drawable/ic_notification.xml").is_file())
                 self.assertIn('default_notification_channel_id" android:value="general_notifications"',manifest.read_text())
-                self.assertIn('firebase_crashlytics_collection_enabled" android:value="false"',manifest.read_text())
+                for name in ("crashlytics","analytics","performance"):
+                    self.assertIn(f'firebase_{name}_collection_enabled" android:value="false"',manifest.read_text())
+                self.assertIn('AD_ID" tools:node="remove"',manifest.read_text())
                 self.assertEqual(ET.parse(manifest).getroot().find("application").get("{http://schemas.android.com/apk/res/android}allowBackup"),"false")
                 with self.assertRaises(ValueError):
                     generator.patch_android(root)
@@ -100,7 +103,9 @@ class AutomationTests(unittest.TestCase):
                 self.assertEqual(info["NSCameraUsageDescription"],original["NSCameraUsageDescription"])
                 self.assertEqual(info["CFBundleDisplayName"],"$(APP_DISPLAY_NAME)")
                 self.assertFalse(info["FirebaseMessagingAutoInitEnabled"])
-                self.assertIs(info["FirebaseCrashlyticsCollectionEnabled"],False)
+                for key in ("FirebaseCrashlyticsCollectionEnabled","FIREBASE_ANALYTICS_COLLECTION_ENABLED",
+                            "firebase_performance_collection_enabled"):
+                    self.assertIs(info[key],False)
                 actual=runner/"Config"/f"GoogleService-Info-{suffix}.plist"
                 self.assertFalse(actual.exists())
                 self.assertTrue(plistlib.loads(actual.with_suffix(".plist.example").read_bytes())["PLACEHOLDER_ONLY"])
@@ -142,11 +147,44 @@ class AutomationTests(unittest.TestCase):
             (app/"build.gradle.kts").write_text('id("com.google.gms.google-services")\n')
             self.assertEqual(failures(root),["FAIL Android crash reports off until enabled","FAIL Crashlytics Gradle plugin"])
             # A project without Crashlytics is not failed for it.
-            (root/"lib/core/crash_reporting/crash_reporting_service.dart").unlink()
+            (root/"lib/core/fcm_services/crash_reporting/crash_reporting_service.dart").unlink()
             for flavor in generator.FLAVORS:
                 file=root/f"lib/core/configs/{flavor}_config.json"
                 data=json.loads(file.read_text());del data["crashlytics_enabled"];file.write_text(json.dumps(data))
             self.assertEqual(failures(root),[])
+    def test_validator_covers_analytics_and_performance_without_requiring_them(self):
+        cmd=[sys.executable,str(ROOT/"scripts/validate_structure.py"),"--project"]
+        def failures(project):
+            out=subprocess.run(cmd+[str(project)],capture_output=True,text=True).stdout
+            return [line for line in out.splitlines() if line.startswith("FAIL") and
+                    any(word in line.lower() for word in ("analytics","performance","measured"))]
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);generator.prepare_overlay(root)
+            (root/"android/app/src/main").mkdir(parents=True)
+            self.assertEqual(failures(root),["FAIL Android analytics off until enabled","FAIL Android performance off until enabled"])
+            network=root/"lib/core/network/app_services.dart"
+            network.write_text(network.read_text().replace("PerformanceService.measure(","send("))
+            self.assertIn("FAIL API requests are measured (lexical)",failures(root))
+            # A project without them is not failed for it.
+            for name in ("analytics","performance"):
+                (root/f"lib/core/fcm_services/{name}/{name}_service.dart").unlink()
+            for flavor in generator.FLAVORS:
+                file=root/f"lib/core/configs/{flavor}_config.json"
+                data=json.loads(file.read_text());del data["analytics_enabled"],data["performance_enabled"];file.write_text(json.dumps(data))
+            self.assertEqual(failures(root),[])
+    def test_validator_accepts_the_folders_used_before_fcm_services(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);generator.prepare_overlay(root)
+            core=root/"lib/core"
+            def results():
+                out=subprocess.run([sys.executable,str(ROOT/"scripts/validate_structure.py"),"--project",tmp],
+                                   capture_output=True,text=True).stdout
+                self.assertIn("PASS FCM service exists",out);self.assertIn("API requests are measured",out)
+                return out
+            before=results()
+            for folder in list((core/"fcm_services").iterdir()): folder.rename(core/folder.name)
+            (core/"fcm_services").rmdir()
+            self.assertEqual(results(),before)
     def plan(self, pubspec, lock="", code="", dart="3.13.4", extra=()):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);(root/"lib").mkdir()

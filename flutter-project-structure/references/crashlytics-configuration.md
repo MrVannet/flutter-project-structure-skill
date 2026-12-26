@@ -4,7 +4,7 @@ Firebase Crashlytics reports crashes and uncaught errors from users' devices. It
 
 ## How it works
 - `CrashReportingService.initialize()` runs in mainCommon right after ConfigReader, so later startup errors are caught too. It does nothing when the setting is false.
-- `FirebaseSetup.ensureInitialized()` starts Firebase once for both Crashlytics and FCM, and stops startup when the project or app ID does not match the flavor.
+- `FirebaseSetup.ensureInitialized()` starts Firebase once for every Firebase service, and stops startup when the project or app ID does not match the flavor.
 - Only release builds report. Debug and profile builds turn collection off again, because the device remembers the last value.
 - Uncaught framework and async errors are sent as fatal. Flutter usually keeps running after one, so the app may not close.
 - Errors the code handles, such as a `Failure` result, are not sent. Record one on purpose only when asked.
