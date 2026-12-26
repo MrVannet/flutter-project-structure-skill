@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import '../storage/secure_storage_service.dart';
 import '../storage/session_model.dart';
 import '../configs/config_reader.dart';
+import '../fcm_services/performance/performance_service.dart';
 import '../utils/constants.dart';
 import '../utils/helpers/app_logger.dart';
 import 'check_internet_service.dart';
@@ -119,15 +120,19 @@ class AppService {
     if (formData == null && data != null) {
       headers['Content-Type'] = 'application/json';
     }
-    return _dio.request<dynamic>(
-      url,
-      data: httpMethods == HttpMethods.get ? null : formData ?? data,
-      queryParameters: queryParameters,
-      options: Options(
-        method: httpMethods.name.toUpperCase(),
-        headers: headers,
-        // Do not forward credentials across a redirect.
-        followRedirects: session == null,
+    return PerformanceService.measure(
+      method: httpMethods.name,
+      endPoint: endPoint,
+      request: () => _dio.request<dynamic>(
+        url,
+        data: httpMethods == HttpMethods.get ? null : formData ?? data,
+        queryParameters: queryParameters,
+        options: Options(
+          method: httpMethods.name.toUpperCase(),
+          headers: headers,
+          // Do not forward credentials across a redirect.
+          followRedirects: session == null,
+        ),
       ),
     );
   }

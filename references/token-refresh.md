@@ -26,7 +26,7 @@ The adapter receives the current refresh token and returns:
 - `TokenRefreshRejected()`: definitive invalid/revoked/expired refresh credential, per the backend contract.
 - `TokenRefreshUnavailable()`: transient network failure, timeout, 5xx, rate limiting or ambiguous/malformed response. Thrown transport errors are also treated as unavailable.
 
-Use a separate Dio instance with bounded connect/send/receive timeouts, disable redirects and use the active flavor's trusted HTTPS origin (loopback HTTP only for isolated tests). Do not call AppService within the adapter, attach its refresh logic to the refresh client's own requests, log token values, or automatically retry refresh-token rotation after an ambiguous transport failure. The adapter must settle promptly and be main-isolate only. No universal JWT decoding or proactive refresh is assumed; this implementation reacts to authenticated 401 responses.
+Use a separate Dio instance with bounded connect/send/receive timeouts, disable redirects and use the active flavor's trusted HTTPS origin (loopback HTTP only for isolated tests). Do not call AppService within the adapter, attach its refresh logic to the refresh client's own requests, log token values, or automatically retry refresh-token rotation after an ambiguous transport failure. The adapter must settle promptly and be main-isolate only. When Performance Monitoring is used, wrap the refresh request in `PerformanceService.measure` (performance-configuration.md). No universal JWT decoding or proactive refresh is assumed; this implementation reacts to authenticated 401 responses.
 
 ## Request flow
 

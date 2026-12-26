@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
-import '../../localization/language.dart';
-import '../utils/helpers/app_logger.dart';
+import '../../../localization/language.dart';
+import '../../utils/helpers/app_logger.dart';
 
 /// Shows a push as a phone notification while the app is open. The system does
 /// that itself in the background, so never call [show] from the background

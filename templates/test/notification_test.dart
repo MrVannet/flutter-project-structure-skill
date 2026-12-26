@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:your_app/core/fcm_config/local_notification_service.dart';
+import 'package:your_app/core/fcm_services/fcm_config/local_notification_service.dart';
 import 'package:your_app/core/storage/secure_storage_service.dart';
 import 'package:your_app/core/storage/shared_preference_service.dart';
 import 'package:your_app/core/utils/app_language.dart';

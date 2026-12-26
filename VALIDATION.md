@@ -176,3 +176,28 @@ changed nothing.
 
 Not executed: running these builds on a device, an older Flutter SDK, FVM
 projects, signing, and GitHub Actions.
+
+
+## v1.10.0 Analytics and Performance Monitoring
+
+Added AnalyticsService, PerformanceService, EndpointHelper, the analytics_enabled
+and performance_enabled settings and the matching native entries. The fixture
+keeps both off. The structure validator checks the setup, and does not fail
+existing projects without them.
+
+Run on macOS with Flutter 3.47.5 and Xcode 27.2 on fresh fixtures: analysis, all
+Dart tests, debug builds of all four flavors on Android and iOS (unsigned), and
+the Android production R8 release, which contained no advertising permissions.
+Fourteen Python tests passed. In a real project with the same setup and Firebase
+registered, SIT release builds on an Android phone sent screens and events seen
+in DebugView, and measured login, token refresh and other API calls. A UAT
+release build of that project sent nothing.
+
+Not executed: either service on an iOS device, a project with only one of them,
+the Xcode copy phase with only Analytics or Performance on, the Groovy snippets,
+signing, and GitHub Actions.
+
+The four Firebase folders were then moved to lib/core/fcm_services/. After the
+move, on a fresh fixture: analysis, all Dart tests, the iOS SIT debug build and
+the Android production R8 release passed, and so did fifteen Python tests. The
+other flavors were built before the move only.

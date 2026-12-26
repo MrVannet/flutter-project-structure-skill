@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' show Listenable, ValueListenable;
+import 'package:flutter/widgets.dart' show NavigatorObserver;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -17,9 +18,16 @@ abstract final class AppRoutes {
 }
 
 /// Composes screens without cross-feature imports in feature views.
+///
+/// Each route's `name` is its screen name in Google Analytics: use a fixed
+/// name, never one with an ID.
 abstract final class ConfigRouter {
-  static GoRouter createRouter({required ValueListenable<bool> startupReady}) =>
+  static GoRouter createRouter({
+    required ValueListenable<bool> startupReady,
+    List<NavigatorObserver> observers = const [],
+  }) =>
       GoRouter(
+        observers: observers,
         navigatorKey: AppGlobals.navigatorKey,
         initialLocation: AppRoutes.splash,
         refreshListenable: Listenable.merge([
@@ -41,10 +49,12 @@ abstract final class ConfigRouter {
         routes: [
           GoRoute(
             path: AppRoutes.splash,
+            name: 'splash',
             builder: (context, state) => const SplashScreen(),
           ),
           GoRoute(
             path: AppRoutes.home,
+            name: 'home',
             builder: (context, state) => BlocProvider(
               create: (_) => HomeViewModelCubit(),
               child: HomeScreen(
@@ -56,6 +66,7 @@ abstract final class ConfigRouter {
           ),
           GoRoute(
             path: AppRoutes.login,
+            name: 'login',
             builder: (context, state) => const LoginScreen(),
           ),
         ],

@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
-import '../configs/config_reader.dart';
-import '../configs/firebase_setup.dart';
-import '../configs/environment.dart';
+import '../../configs/config_reader.dart';
+import '../../configs/firebase_setup.dart';
+import '../../configs/environment.dart';
 
 /// Background isolates do not navigate, access UI state or log payloads.
 @pragma('vm:entry-point')

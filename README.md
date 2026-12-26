@@ -1,4 +1,4 @@
-# Flutter Project Structure — v1.9.0
+# Flutter Project Structure — v1.10.0
 
 This ZIP is the revised uploaded Agent Skill, not a standalone Flutter application. Start with SKILL.md. Original architecture guidance has been moved to references/architecture.md. Existing BLoC, Dio, GoRouter, auth, local/secure storage, localization, widgets and tests are retained.
 
@@ -123,3 +123,18 @@ Existing projects keep working with the old folders; move them only if wanted.
 ```bash
 python3 scripts/plan_dependencies.py --project /path/to/flutter-app
 ```
+
+## v1.10.0 Analytics and Performance Monitoring
+
+- New `AnalyticsService`: reports opened screens under their route name, and
+  logins. Advertising permissions and ad personalization are off.
+- New `PerformanceService`: reports the response time of every API call from
+  release builds, without IDs or search text.
+- Each has its own setting per flavor, `analytics_enabled` and
+  `performance_enabled`, off by default.
+- The Firebase services are now together in `lib/core/fcm_services/`:
+  `fcm_config/`, `analytics/`, `crash_reporting/` and `performance/`. Existing
+  projects keep working with the old folders; move them only if wanted.
+- Setup is in
+  [references/analytics-configuration.md](references/analytics-configuration.md)
+  and [references/performance-configuration.md](references/performance-configuration.md).

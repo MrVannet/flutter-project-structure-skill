@@ -5,4 +5,7 @@
 <key>FirebaseCrashlyticsCollectionEnabled</key><false/>
 <key>FirebaseMessagingAutoInitEnabled</key><false/>
 <key>FIREBASE_ANALYTICS_COLLECTION_ENABLED</key><false/>
+<key>FirebaseAutomaticScreenReportingEnabled</key><false/>
+<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key><false/>
+<key>firebase_performance_collection_enabled</key><false/>
 </dict></plist>

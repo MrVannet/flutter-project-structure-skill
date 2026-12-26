@@ -142,7 +142,7 @@ The last command uses local servers on ports 8765 and 8766 only.
 Firebase Crashlytics is off (`crashlytics_enabled: false`) until Firebase is
 registered for each environment. Once on, only release builds report. Errors
 nobody caught are sent from
-`lib/core/crash_reporting/crash_reporting_service.dart`. Never add tokens,
+`lib/core/fcm_services/crash_reporting/crash_reporting_service.dart`. Never add tokens,
 passwords or personal data to a report.
 
 To turn it on for a flavor:
@@ -155,6 +155,31 @@ To turn it on for a flavor:
 A release build of an enabled flavor uploads its symbol files to Firebase, so
 it needs internet. If you build with `--obfuscate`, upload the Dart symbols too
 with `firebase crashlytics:symbols:upload`.
+
+## Analytics
+
+Google Analytics for Firebase is off (`analytics_enabled: false`) until Firebase
+is registered for each environment. Once on, it counts opened screens, under the
+route `name` in `lib/core/routes/config_router.dart`, and successful logins.
+SIT also counts debug builds; the other flavors count release builds only. Add
+events in `lib/core/fcm_services/analytics/analytics_service.dart`. Never send names, email
+addresses, tokens or text the user typed.
+
+To turn it on for a flavor, set `analytics_enabled` to `true` in
+`lib/core/configs/<flavor>_config.json`, and on iOS `ANALYTICS_ENABLED = YES`.
+Before you publish, declare the collection in the privacy policy and store forms.
+
+## Performance
+
+Firebase Performance Monitoring is off (`performance_enabled: false`) until
+Firebase is registered for each environment. Once on, release builds report app
+start and the response time of every call made with `AppService`. Queries are
+left out and IDs become `id`.
+
+To turn it on for a flavor, set `performance_enabled` to `true` in
+`lib/core/configs/<flavor>_config.json`, and on iOS `PERFORMANCE_ENABLED = YES`.
+For one row per endpoint, create custom URL patterns in Firebase console >
+Performance > Network requests. They apply to new requests only.
 
 ## Placeholders to replace
 

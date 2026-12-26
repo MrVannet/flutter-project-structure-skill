@@ -27,6 +27,10 @@ dependencies:
   firebase_messaging: any
   # Crash reports. Needs native setup: see references/crashlytics-configuration.md.
   firebase_crashlytics: any
+  # Screens and events: see references/analytics-configuration.md.
+  firebase_analytics: any
+  # App start and API response times: see references/performance-configuration.md.
+  firebase_performance: any
   # Shows pushes while the app is open. Needs native setup: see
   # references/fcm-configuration.md.
   flutter_local_notifications: any

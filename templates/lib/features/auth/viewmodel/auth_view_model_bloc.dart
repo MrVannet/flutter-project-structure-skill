@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/fcm_services/analytics/analytics_service.dart';
 import '../../../core/network/network_error_model.dart';
 import '../../../core/network/result.dart';
 import '../../../core/storage/secure_storage_service.dart';
@@ -40,6 +41,7 @@ class AuthViewModelBloc extends Bloc<AuthViewModelEvent, AuthViewModelState> {
     );
     switch (result) {
       case Success(:final value):
+        AnalyticsService.logLogin();
         emit(AuthViewModelSuccess(value));
       case Failure(:final error):
         emit(AuthViewModelFailure(error));

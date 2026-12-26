@@ -129,9 +129,16 @@ def patch_android(project):
         raise ValueError("Missing Android application")
     application.set(f"{{{android}}}label", "@string/app_name")
     application.set(f"{{{android}}}allowBackup", "false")
+    tools = "http://schemas.android.com/tools"
+    ET.register_namespace("tools", tools)
+    for name in ("com.google.android.gms.permission.AD_ID", "android.permission.ACCESS_ADSERVICES_AD_ID",
+                 "android.permission.ACCESS_ADSERVICES_ATTRIBUTION"):
+        tree.getroot().insert(0, ET.Element("uses-permission", {f"{{{android}}}name": name, f"{{{tools}}}node": "remove"}))
     # Compile fixture intentionally has no Google services files; FCM auto-init is off.
     for name in ("firebase_messaging_auto_init_enabled", "firebase_crashlytics_collection_enabled",
-                 "firebase_analytics_collection_enabled"):
+                 "firebase_analytics_collection_enabled", "google_analytics_automatic_screen_reporting_enabled",
+                 "google_analytics_adid_collection_enabled", "google_analytics_default_allow_ad_personalization_signals",
+                 "firebase_performance_collection_enabled"):
         ET.SubElement(application, "meta-data", {f"{{{android}}}name": name, f"{{{android}}}value": "false"})
     messaging = "com.google.firebase.messaging.default_notification_"
     ET.SubElement(application, "meta-data", {f"{{{android}}}name": messaging + "channel_id",
@@ -159,6 +166,9 @@ def prepare_ios_plists(project):
         info["FirebaseMessagingAutoInitEnabled"] = False
         info["FirebaseCrashlyticsCollectionEnabled"] = False
         info["FIREBASE_ANALYTICS_COLLECTION_ENABLED"] = False
+        info["FirebaseAutomaticScreenReportingEnabled"] = False
+        info["GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS"] = False
+        info["firebase_performance_collection_enabled"] = False
         with (runner / f"Info-{flavor}.plist").open("xb") as file:
             plistlib.dump(info, file, sort_keys=False)
     shutil.copytree(template_config, config)
@@ -182,7 +192,8 @@ def prepare_overlay(project):
         path = project / "lib/core/configs" / f"{flavor}_config.json"
         data = json.loads(path.read_text())
         data.update(host="http://127.0.0.1:8765/", root_api="http://127.0.0.1:8765/api/",
-                    fcm_enabled=False, crashlytics_enabled=False, firebase_project_id="", firebase_android_app_id="", firebase_ios_app_id="")
+                    fcm_enabled=False, crashlytics_enabled=False, analytics_enabled=False,
+                    performance_enabled=False, firebase_project_id="", firebase_android_app_id="", firebase_ios_app_id="")
         path.write_text(json.dumps(data, indent=2) + "\n")
 
 def main():

@@ -15,6 +15,8 @@ abstract class ConfigReader {
 
   static const bool fcmEnabled = bool.fromEnvironment('fcm_enabled');
   static const bool crashlyticsEnabled = bool.fromEnvironment('crashlytics_enabled');
+  static const bool analyticsEnabled = bool.fromEnvironment('analytics_enabled');
+  static const bool performanceEnabled = bool.fromEnvironment('performance_enabled');
   static const String firebaseProjectId = String.fromEnvironment('firebase_project_id');
   static const String firebaseAndroidAppId = String.fromEnvironment('firebase_android_app_id');
   static const String firebaseIosAppId = String.fromEnvironment('firebase_ios_app_id');
@@ -45,7 +47,8 @@ abstract class ConfigReader {
       throw StateError('Dart entrypoint does not match config environment');
     }
     if ((expectedEnvironment != null || appFlavor != null ||
-        selected == Environment.production || fcmEnabled || crashlyticsEnabled) &&
+        selected == Environment.production || fcmEnabled || crashlyticsEnabled ||
+        analyticsEnabled || performanceEnabled) &&
         appFlavor != selected.nativeFlavorFor(
           android: !kIsWeb && defaultTargetPlatform == TargetPlatform.android)) {
       throw StateError('Native flavor does not match Dart environment');

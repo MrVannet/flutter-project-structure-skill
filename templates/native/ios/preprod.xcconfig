@@ -9,6 +9,8 @@ INFOPLIST_FILE = Runner/Info-preprod.plist
 // YES only together with the same setting in the Dart config JSON.
 FCM_ENABLED = NO
 CRASHLYTICS_ENABLED = NO
+ANALYTICS_ENABLED = NO
+PERFORMANCE_ENABLED = NO
 // Real Firebase registration values are required only when one of them is YES.
 FIREBASE_PLIST_FILE = Runner/Config/GoogleService-Info-PreProd.plist
 FIREBASE_PROJECT_ID =
